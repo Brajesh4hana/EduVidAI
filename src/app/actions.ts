@@ -3,9 +3,11 @@
 import { generateEducationalVideo } from "@/ai/flows/generate-educational-video";
 import { moderateVideoContent } from "@/ai/flows/moderate-video-content";
 import { healthCheck as apiHealthCheck } from "@/ai/flows/health-check";
+import { summarizeLessonExtract as apiSummarizeLessonExtract } from "@/ai/flows/summarize-lesson-extract";
 import type { GenerateEducationalVideoOutput } from "@/ai/flows/generate-educational-video";
 import type { ModerateVideoContentOutput } from "@/ai/flows/moderate-video-content";
 import type { HealthCheckOutput } from "@/ai/flows/health-check";
+import type { SummarizeLessonExtractOutput } from "@/ai/flows/summarize-lesson-extract";
 
 interface VideoResult {
   video: GenerateEducationalVideoOutput;
@@ -47,6 +49,17 @@ export async function healthCheck(): Promise<HealthCheckOutput> {
     } catch (error) {
         const message = error instanceof Error ? error.message : "An unknown error occurred.";
         console.error("Health check failed in action:", message);
+        throw new Error(message);
+    }
+}
+
+export async function summarizeLessonExtract(lessonExtract: string): Promise<SummarizeLessonExtractOutput> {
+    try {
+        const result = await apiSummarizeLessonExtract({ lessonExtract });
+        return result;
+    } catch (error) {
+        const message = error instanceof Error ? error.message : "An unknown error occurred.";
+        console.error("Summarization failed in action:", message);
         throw new Error(message);
     }
 }
