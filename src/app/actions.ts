@@ -24,8 +24,10 @@ export async function generateAndModerateVideo(input: {
       imageDiagram: input.imageDiagram,
     });
 
+    // Moderation might need adjustment if it relies on video content,
+    // but for now we'll moderate based on the URL and topic.
     const moderationResult = await moderateVideoContent({
-      videoUrl: videoResult.videoUrl,
+      videoUrl: videoResult.videoUrl, // Passing the URL for moderation context
       topic: videoResult.topic,
     });
 

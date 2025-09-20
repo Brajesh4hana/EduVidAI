@@ -29,6 +29,7 @@ const GenerateEducationalVideoOutputSchema = z.object({
   videoUrl: z.string().describe('URL of the generated video.'),
   topic: z.string().describe('Detected topic of the video.'),
   duration: z.number().describe('Duration of the video in seconds.'),
+  apiKey: z.string().describe('API key for accessing the video URL.'),
 });
 export type GenerateEducationalVideoOutput = z.infer<
   typeof GenerateEducationalVideoOutputSchema
@@ -64,7 +65,7 @@ const generateEducationalVideoFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await generateVideoPrompt(input);
-    
+
     // Fallback to a default prompt if the AI returns a null/empty response.
     const videoPrompt =
       output || `A 3D educational video about: ${input.lessonExtract}`;
@@ -88,7 +89,7 @@ const generateEducationalVideoFlow = ai.defineFlow(
       config: {
         durationSeconds: 8,
         aspectRatio: '16:9',
-      }
+      },
     });
 
     if (!operation) {
@@ -110,33 +111,17 @@ const generateEducationalVideoFlow = ai.defineFlow(
     if (!video || !video.media) {
       throw new Error('Failed to find the generated video');
     }
-    
-    // The video URL from the operation needs the API key to be downloadable.
-    // However, we can convert it to a data URI to be used directly in the browser.
-    const fetch = (await import('node-fetch')).default;
+
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       throw new Error('GEMINI_API_KEY is not set.');
     }
-    const videoDownloadResponse = await fetch(
-        `${video.media.url}&key=${apiKey}`
-    );
-     if (
-        !videoDownloadResponse ||
-        videoDownloadResponse.status !== 200 ||
-        !videoDownloadResponse.body
-    ) {
-        throw new Error(`Failed to fetch video. Status: ${videoDownloadResponse.status}`);
-    }
-    const videoBuffer = await videoDownloadResponse.arrayBuffer();
-    const videoBase64 = Buffer.from(videoBuffer).toString('base64');
-    const contentType = video.media.contentType || 'video/mp4';
-
 
     return {
-      videoUrl: `data:${contentType};base64,${videoBase64}`,
+      videoUrl: video.media.url,
       topic: 'Educational Video',
       duration: 8,
+      apiKey: apiKey,
     };
   }
 );

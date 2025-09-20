@@ -308,7 +308,7 @@ export function VideoGenerator() {
           {!isGenerating && result && (
             result.moderation.isSafe ? (
               <div className="w-full h-full overflow-hidden rounded-md">
-                <video src={result.video.videoUrl} controls autoPlay loop className="aspect-video h-full w-full object-contain" />
+                <video src={`${result.video.videoUrl}&key=${result.video.apiKey}`} controls autoPlay loop className="aspect-video h-full w-full object-contain" />
               </div>
             ) : (
               <div className="rounded-md border border-destructive bg-destructive/10 p-4 text-destructive w-full">
