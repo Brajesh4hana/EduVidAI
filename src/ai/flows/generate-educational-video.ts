@@ -46,7 +46,7 @@ const generateVideoPrompt = ai.definePrompt({
   input: {schema: GenerateEducationalVideoInputSchema},
   output: {schema: z.string().nullable()},
   prompt: `You are an AI video script writer for K-12 educational content. You will receive a lesson extract and optionally an image related to the lesson.
-Your task is to generate a concise video prompt that describes a 3D educational video explaining the concept. The video should be engaging and easy to understand for K-12 learners. The video should be between 10 and 15 seconds long.
+Your task is to generate a concise video prompt that describes a 3D educational video explaining the concept. The video should be engaging and easy to understand for K-12 learners. The video should be between 5 and 8 seconds long.
 
 Lesson Extract: {{{lessonExtract}}}
 {{#if imageDiagram}}
@@ -66,7 +66,6 @@ const generateEducationalVideoFlow = ai.defineFlow(
   async input => {
     const {output} = await generateVideoPrompt(input);
 
-    // Fallback to a default prompt if the AI returns a null/empty response.
     const videoPrompt =
       output || `A 3D educational video about: ${input.lessonExtract}`;
 
@@ -96,10 +95,8 @@ const generateEducationalVideoFlow = ai.defineFlow(
       throw new Error('Expected the model to return an operation');
     }
 
-    // Wait until the operation completes. Note that this may take some time, maybe even up to a minute. Design the UI accordingly.
     while (!operation.done) {
       operation = await ai.checkOperation(operation);
-      // Sleep for 5 seconds before checking again.
       await new Promise(resolve => setTimeout(resolve, 5000));
     }
 
@@ -114,7 +111,7 @@ const generateEducationalVideoFlow = ai.defineFlow(
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      throw new Error('GEMINI_API_KEY is not set.');
+      throw new Error('GEMINI_API_KEY_NOT_SET: The GEMINI_API_KEY environment variable is not configured on the server.');
     }
 
     return {

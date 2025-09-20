@@ -145,7 +145,7 @@ export function VideoGenerator() {
       setProgressMessage("Generating video, this can take up to 2 minutes...");
 
       const response = await generateAndModerateVideo({
-        lessonExtract: summary, // Use summary for video generation
+        lessonExtract: summary,
         imageDiagram: imageBase64,
       });
 
@@ -154,7 +154,14 @@ export function VideoGenerator() {
       setResult(response);
 
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
+      let errorMessage = "An unknown error occurred.";
+      if (error instanceof Error) {
+          if (error.message.includes('GEMINI_API_KEY_NOT_SET')) {
+              errorMessage = "The GEMINI_API_KEY is not set on the server. Please configure this environment variable to generate videos.";
+          } else {
+              errorMessage = error.message;
+          }
+      }
       toast({
         variant: "destructive",
         title: "Video Generation Failed",
