@@ -1,21 +1,24 @@
 "use client";
 
-import { useState, useRef, type ChangeEvent, type FormEvent } from "react";
+import { useState, useRef, useEffect, type ChangeEvent, type FormEvent } from "react";
 import Image from "next/image";
-import { Upload, X, Loader2, Video, AlertCircle, Paperclip } from "lucide-react";
+import { Upload, X, Loader2, Video, AlertCircle, Paperclip, Wifi, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { generateAndModerateVideo } from "@/app/actions";
+import { generateAndModerateVideo, healthCheck } from "@/app/actions";
 import type { GenerateEducationalVideoOutput } from "@/ai/flows/generate-educational-video";
 import type { ModerateVideoContentOutput } from "@/ai/flows/moderate-video-content";
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 
 interface VideoResult {
   video: GenerateEducationalVideoOutput;
   moderation: ModerateVideoContentOutput;
 }
+
+type ApiStatus = 'pending' | 'healthy' | 'unhealthy';
 
 export function VideoGenerator() {
   const { toast } = useToast();
@@ -23,8 +26,25 @@ export function VideoGenerator() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [progressMessage, setProgressMessage] = useState("");
   const [result, setResult] = useState<VideoResult | null>(null);
+  const [apiStatus, setApiStatus] = useState<ApiStatus>('pending');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const checkApiStatus = async () => {
+      const status = await healthCheck();
+      setApiStatus(status.ok ? 'healthy' : 'unhealthy');
+      if (!status.ok) {
+        toast({
+            variant: "destructive",
+            title: "AI Service Unreachable",
+            description: "Could not connect to the AI service. Please try again later.",
+        });
+      }
+    };
+    checkApiStatus();
+  }, [toast]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -76,14 +96,25 @@ export function VideoGenerator() {
 
     setIsLoading(true);
     setResult(null);
+    setProgressMessage("Generating video script...");
 
     try {
       const imageBase64 = imageFile ? await fileToBase64(imageFile) : undefined;
+      
+      // We can't get real-time progress for the server action, but we can update the message
+      // before the call to give the user an idea of what's happening.
+      // The next message will be shown once the server action starts.
+      setProgressMessage("Generating video, this can take up to 2 minutes...");
+
       const response = await generateAndModerateVideo({
         lessonExtract: lesson,
         imageDiagram: imageBase64,
       });
+
+      setProgressMessage("Moderating video content...");
+      
       setResult(response);
+
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
       toast({
@@ -94,6 +125,7 @@ export function VideoGenerator() {
       console.error(error);
     } finally {
       setIsLoading(false);
+      setProgressMessage("");
     }
   };
 
@@ -108,6 +140,15 @@ export function VideoGenerator() {
         </CardHeader>
         <form onSubmit={handleSubmit} className="flex flex-col flex-grow">
           <CardContent className="flex-grow grid gap-6">
+             {apiStatus === 'unhealthy' && (
+                <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Connection Error</AlertTitle>
+                    <AlertDescription>
+                        Could not connect to the AI video generation service. Please try again later.
+                    </AlertDescription>
+                </Alert>
+             )}
             <div className="grid gap-2">
               <Label htmlFor="lesson-extract">Lesson / Page Extract</Label>
               <Textarea
@@ -116,7 +157,7 @@ export function VideoGenerator() {
                 rows={10}
                 value={lesson}
                 onChange={(e) => setLesson(e.target.value)}
-                disabled={isLoading}
+                disabled={isLoading || apiStatus !== 'healthy'}
                 className="resize-none"
               />
             </div>
@@ -137,32 +178,39 @@ export function VideoGenerator() {
             )}
           </CardContent>
           <CardFooter className="flex justify-between items-center">
-            <Button
-              type="submit"
-              className="w-full bg-accent text-accent-foreground hover:bg-accent/90 flex-grow"
-              size="lg"
-              disabled={isLoading || !lesson}
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Generating...
-                </>
-              ) : (
-                "Generate Video"
-              )}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="ml-2 flex-shrink-0"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isLoading}
-              aria-label="Upload image"
-            >
-              <Paperclip className="h-5 w-5" />
-            </Button>
+             <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                {apiStatus === 'pending' && <><Loader2 className="h-4 w-4 animate-spin" /><span>Checking connection...</span></>}
+                {apiStatus === 'healthy' && <><Wifi className="h-4 w-4 text-green-500" /><span>Connected</span></>}
+                {apiStatus === 'unhealthy' && <><WifiOff className="h-4 w-4 text-red-500" /><span>Connection failed</span></>}
+            </div>
+            <div className="flex">
+                <Button
+                  type="submit"
+                  className="bg-accent text-accent-foreground hover:bg-accent/90"
+                  size="lg"
+                  disabled={isLoading || !lesson || apiStatus !== 'healthy'}
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Generating...
+                    </>
+                  ) : (
+                    "Generate Video"
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="ml-2 flex-shrink-0"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isLoading || apiStatus !== 'healthy'}
+                  aria-label="Upload image"
+                >
+                  <Paperclip className="h-5 w-5" />
+                </Button>
+            </div>
             <input
               id="file-upload"
               name="file-upload"
@@ -185,8 +233,8 @@ export function VideoGenerator() {
           {isLoading && (
             <div className="flex flex-col items-center gap-4 text-center">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
-              <p className="font-semibold text-lg font-headline">Generating your video...</p>
-              <p className="text-muted-foreground">This may take up to a minute.</p>
+              <p className="font-semibold text-lg font-headline">{progressMessage}</p>
+              <p className="text-muted-foreground">Please keep this page open.</p>
             </div>
           )}
 

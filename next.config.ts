@@ -30,6 +30,12 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  serverActions: {
+    bodySizeLimit: '4.5mb', // For image uploads
+    // Timeout for video generation
+    // @ts-ignore
+    executionTimeout: 120,
+  }
 };
 
 export default nextConfig;
