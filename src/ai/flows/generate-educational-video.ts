@@ -64,6 +64,8 @@ const generateEducationalVideoFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await generateVideoPrompt(input);
+    
+    // Fallback to a default prompt if the AI returns a null/empty response.
     const videoPrompt =
       output || `A 3D educational video about: ${input.lessonExtract}`;
 
