@@ -10,10 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import * as fs from 'fs';
-import {Readable } from 'stream';
-import { MediaPart } from 'genkit';
-import { GenerateRequestPart } from '@genkit-ai/googleai';
+import type {GenerateRequestPart} from '@genkit-ai/googleai';
 
 const GenerateEducationalVideoInputSchema = z.object({
   lessonExtract: z.string().describe('The lesson extract text.'),
@@ -52,6 +49,7 @@ Your task is to generate a concise video prompt that describes a 3D educational 
 
 Lesson Extract: {{{lessonExtract}}}
 {{#if imageDiagram}}
+Based on the provided lesson extract and the image, generate a prompt for a video.
 Image/Diagram: {{media url=imageDiagram}}
 {{/if}}
 
@@ -66,21 +64,29 @@ const generateEducationalVideoFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await generateVideoPrompt(input);
-    const videoPrompt = output || `A 3D educational video about: ${input.lessonExtract}`;
+    const videoPrompt =
+      output || `A 3D educational video about: ${input.lessonExtract}`;
 
-    const promptParts: GenerateRequestPart[] = [{ text: videoPrompt }];
+    const promptParts: GenerateRequestPart[] = [{text: videoPrompt}];
     if (input.imageDiagram) {
-        promptParts.push({
-            media: {
-                contentType: input.imageDiagram.substring(5, input.imageDiagram.indexOf(';base64')),
-                url: input.imageDiagram,
-            }
-        });
+      promptParts.push({
+        media: {
+          contentType: input.imageDiagram.substring(
+            5,
+            input.imageDiagram.indexOf(';base64')
+          ),
+          url: input.imageDiagram,
+        },
+      });
     }
 
-    let { operation } = await ai.generate({
-      model: 'googleai/veo-3.0-generate-preview',
+    let {operation} = await ai.generate({
+      model: 'googleai/veo-2.0-generate-001',
       prompt: promptParts,
+      config: {
+        durationSeconds: 10,
+        aspectRatio: '16:9',
+      }
     });
 
     if (!operation) {
@@ -91,22 +97,38 @@ const generateEducationalVideoFlow = ai.defineFlow(
     while (!operation.done) {
       operation = await ai.checkOperation(operation);
       // Sleep for 5 seconds before checking again.
-      await new Promise((resolve) => setTimeout(resolve, 5000));
+      await new Promise(resolve => setTimeout(resolve, 5000));
     }
 
     if (operation.error) {
       throw new Error('failed to generate video: ' + operation.error.message);
     }
 
-    const video = operation.output?.message?.content.find((p) => !!p.media);
-    if (!video) {
+    const video = operation.output?.message?.content.find(p => !!p.media);
+    if (!video || !video.media) {
       throw new Error('Failed to find the generated video');
     }
+    
+    // The video URL from the operation needs the API key to be downloadable.
+    // However, we can convert it to a data URI to be used directly in the browser.
+    const fetch = (await import('node-fetch')).default;
+    const videoDownloadResponse = await fetch(
+        `${video.media.url}&key=${process.env.GEMINI_API_KEY}`
+    );
+     if (
+        !videoDownloadResponse ||
+        videoDownloadResponse.status !== 200 ||
+        !videoDownloadResponse.body
+    ) {
+        throw new Error('Failed to fetch video');
+    }
+    const videoBuffer = await videoDownloadResponse.arrayBuffer();
+    const videoBase64 = Buffer.from(videoBuffer).toString('base64');
+    const contentType = video.media.contentType || 'video/mp4';
 
-    // TODO: Implement proper video handling and topic detection.
-    // For now, return dummy values.
+
     return {
-      videoUrl: video.media!.url,
+      videoUrl: `data:${contentType};base64,${videoBase64}`,
       topic: 'Educational Video',
       duration: 10,
     };
