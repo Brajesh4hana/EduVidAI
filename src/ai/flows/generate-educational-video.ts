@@ -13,11 +13,13 @@ import {z} from 'genkit';
 import * as fs from 'fs';
 import {Readable } from 'stream';
 import { MediaPart } from 'genkit';
+import { GenerateRequestPart } from '@genkit-ai/googleai';
 
 const GenerateEducationalVideoInputSchema = z.object({
   lessonExtract: z.string().describe('The lesson extract text.'),
   imageDiagram: z
     .string()
+    .optional()
     .describe(
       "An image or diagram related to the lesson extract, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
@@ -45,11 +47,13 @@ const generateVideoPrompt = ai.definePrompt({
   name: 'generateVideoPrompt',
   input: {schema: GenerateEducationalVideoInputSchema},
   output: {schema: z.string()},
-  prompt: `You are an AI video script writer for K-12 educational content. You will receive a lesson extract and an image related to the lesson.
+  prompt: `You are an AI video script writer for K-12 educational content. You will receive a lesson extract and optionally an image related to the lesson.
 Your task is to generate a concise video prompt that describes a 3D educational video explaining the concept. The video should be engaging and easy to understand for K-12 learners. The video should be between 10 and 15 seconds long.
 
 Lesson Extract: {{{lessonExtract}}}
+{{#if imageDiagram}}
 Image/Diagram: {{media url=imageDiagram}}
+{{/if}}
 
 Video Prompt:`,
 });
@@ -64,19 +68,19 @@ const generateEducationalVideoFlow = ai.defineFlow(
     const {output} = await generateVideoPrompt(input);
     const videoPrompt = output || 'A 3D educational video.';
 
+    const promptParts: GenerateRequestPart[] = [{ text: videoPrompt }];
+    if (input.imageDiagram) {
+        promptParts.push({
+            media: {
+                contentType: input.imageDiagram.substring(5, input.imageDiagram.indexOf(';base64')),
+                url: input.imageDiagram,
+            }
+        });
+    }
+
     let { operation } = await ai.generate({
       model: 'googleai/veo-3.0-generate-preview',
-      prompt: [
-        {
-          text: videoPrompt,
-        },
-        {
-          media: {
-            contentType: input.imageDiagram.substring(5, input.imageDiagram.indexOf(';base64')),
-            url: input.imageDiagram,
-          },
-        },
-      ],
+      prompt: promptParts,
     });
 
     if (!operation) {

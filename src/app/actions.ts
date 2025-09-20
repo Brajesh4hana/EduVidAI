@@ -12,7 +12,7 @@ interface VideoResult {
 
 export async function generateAndModerateVideo(input: {
   lessonExtract: string;
-  imageDiagram: string; // base64 data URI
+  imageDiagram?: string; // base64 data URI
 }): Promise<VideoResult> {
   try {
     const videoResult = await generateEducationalVideo({

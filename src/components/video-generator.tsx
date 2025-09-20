@@ -65,11 +65,11 @@ export function VideoGenerator() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!lesson.trim() || !imageFile) {
+    if (!lesson.trim()) {
       toast({
         variant: "destructive",
-        title: "Missing fields",
-        description: "Please provide both a lesson extract and an image.",
+        title: "Missing lesson extract",
+        description: "Please provide a lesson extract to generate a video.",
       });
       return;
     }
@@ -78,7 +78,7 @@ export function VideoGenerator() {
     setResult(null);
 
     try {
-      const imageBase64 = await fileToBase64(imageFile);
+      const imageBase64 = imageFile ? await fileToBase64(imageFile) : undefined;
       const response = await generateAndModerateVideo({
         lessonExtract: lesson,
         imageDiagram: imageBase64,
@@ -103,7 +103,7 @@ export function VideoGenerator() {
         <CardHeader>
           <CardTitle className="font-headline text-3xl">Create an Educational Video</CardTitle>
           <CardDescription>
-            Provide a snippet of a lesson and a relevant diagram to generate a short, engaging 3D educational video.
+            Provide a snippet of a lesson and optionally a relevant diagram to generate a short, engaging 3D educational video.
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>
@@ -120,7 +120,7 @@ export function VideoGenerator() {
               />
             </div>
             <div className="grid gap-2">
-              <Label>Image / Diagram</Label>
+              <Label>Image / Diagram (Optional)</Label>
               {imagePreview ? (
                 <div className="relative mx-auto mt-1 h-48 w-full max-w-sm rounded-lg border p-2">
                   <Image src={imagePreview} alt="Image preview" fill className="object-contain" />
@@ -168,7 +168,7 @@ export function VideoGenerator() {
             </div>
           </CardContent>
           <CardFooter>
-            <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" size="lg" disabled={isLoading || !lesson || !imageFile}>
+            <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" size="lg" disabled={isLoading || !lesson}>
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
