@@ -1,0 +1,39 @@
+"use server";
+
+import { generateEducationalVideo } from "@/ai/flows/generate-educational-video";
+import { moderateVideoContent } from "@/ai/flows/moderate-video-content";
+import type { GenerateEducationalVideoOutput } from "@/ai/flows/generate-educational-video";
+import type { ModerateVideoContentOutput } from "@/ai/flows/moderate-video-content";
+
+interface VideoResult {
+  video: GenerateEducationalVideoOutput;
+  moderation: ModerateVideoContentOutput;
+}
+
+export async function generateAndModerateVideo(input: {
+  lessonExtract: string;
+  imageDiagram: string; // base64 data URI
+}): Promise<VideoResult> {
+  try {
+    const videoResult = await generateEducationalVideo({
+      lessonExtract: input.lessonExtract,
+      imageDiagram: input.imageDiagram,
+    });
+
+    const moderationResult = await moderateVideoContent({
+      videoUrl: videoResult.videoUrl,
+      topic: videoResult.topic,
+    });
+
+    return {
+      video: videoResult,
+      moderation: moderationResult,
+    };
+  } catch (error) {
+    console.error("Error generating or moderating video:", error);
+    if (error instanceof Error) {
+        throw new Error(`Failed to process video: ${error.message}`);
+    }
+    throw new Error("An unknown error occurred during video processing.");
+  }
+}
