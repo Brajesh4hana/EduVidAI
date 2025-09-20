@@ -86,7 +86,7 @@ const generateEducationalVideoFlow = ai.defineFlow(
       model: 'googleai/veo-2.0-generate-001',
       prompt: promptParts,
       config: {
-        durationSeconds: 10,
+        durationSeconds: 8,
         aspectRatio: '16:9',
       }
     });
@@ -136,7 +136,7 @@ const generateEducationalVideoFlow = ai.defineFlow(
     return {
       videoUrl: `data:${contentType};base64,${videoBase64}`,
       topic: 'Educational Video',
-      duration: 10,
+      duration: 8,
     };
   }
 );
