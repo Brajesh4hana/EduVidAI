@@ -61,7 +61,8 @@ const generateEducationalVideoFlow = ai.defineFlow(
     outputSchema: GenerateEducationalVideoOutputSchema,
   },
   async input => {
-    const {output: videoPrompt} = await generateVideoPrompt(input);
+    const {output} = await generateVideoPrompt(input);
+    const videoPrompt = output || 'A 3D educational video.';
 
     let { operation } = await ai.generate({
       model: 'googleai/veo-3.0-generate-preview',
