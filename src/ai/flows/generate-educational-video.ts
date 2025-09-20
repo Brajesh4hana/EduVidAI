@@ -43,7 +43,7 @@ export async function generateEducationalVideo(
 const generateVideoPrompt = ai.definePrompt({
   name: 'generateVideoPrompt',
   input: {schema: GenerateEducationalVideoInputSchema},
-  output: {schema: z.string()},
+  output: {schema: z.string().nullable()},
   prompt: `You are an AI video script writer for K-12 educational content. You will receive a lesson extract and optionally an image related to the lesson.
 Your task is to generate a concise video prompt that describes a 3D educational video explaining the concept. The video should be engaging and easy to understand for K-12 learners. The video should be between 10 and 15 seconds long.
 
