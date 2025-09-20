@@ -112,15 +112,19 @@ const generateEducationalVideoFlow = ai.defineFlow(
     // The video URL from the operation needs the API key to be downloadable.
     // However, we can convert it to a data URI to be used directly in the browser.
     const fetch = (await import('node-fetch')).default;
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      throw new Error('GEMINI_API_KEY is not set.');
+    }
     const videoDownloadResponse = await fetch(
-        `${video.media.url}&key=${process.env.GEMINI_API_KEY}`
+        `${video.media.url}&key=${apiKey}`
     );
      if (
         !videoDownloadResponse ||
         videoDownloadResponse.status !== 200 ||
         !videoDownloadResponse.body
     ) {
-        throw new Error('Failed to fetch video');
+        throw new Error(`Failed to fetch video. Status: ${videoDownloadResponse.status}`);
     }
     const videoBuffer = await videoDownloadResponse.arrayBuffer();
     const videoBase64 = Buffer.from(videoBuffer).toString('base64');
