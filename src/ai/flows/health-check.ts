@@ -9,7 +9,14 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
-export async function healthCheck(): Promise<string> {
+const HealthCheckOutputSchema = z.object({
+  message: z.string(),
+  model: z.string(),
+});
+export type HealthCheckOutput = z.infer<typeof HealthCheckOutputSchema>;
+
+
+export async function healthCheck(): Promise<HealthCheckOutput> {
   return healthCheckFlow();
 }
 
@@ -17,14 +24,17 @@ const healthCheckFlow = ai.defineFlow(
   {
     name: 'healthCheckFlow',
     inputSchema: z.void(),
-    outputSchema: z.string(),
+    outputSchema: HealthCheckOutputSchema,
   },
   async () => {
     try {
-      const { output } = await ai.generate({
+      const { output, usage } = await ai.generate({
         prompt: 'Hi',
       });
-      return output || 'No response text.';
+      return {
+        message: output || 'No response text.',
+        model: usage?.model || 'googleai/gemini-2.5-flash',
+      };
     } catch (error) {
       console.error('Health check failed:', error);
       throw new Error('Failed to connect to the AI service.');

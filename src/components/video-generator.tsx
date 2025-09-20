@@ -29,12 +29,19 @@ export function VideoGenerator() {
   const [progressMessage, setProgressMessage] = useState("");
   const [result, setResult] = useState<VideoResult | null>(null);
   const [apiStatus, setApiStatus] = useState<ApiStatus>('pending');
+  const [connectedModel, setConnectedModel] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const checkApiStatus = async () => {
       const status = await healthCheck();
       setApiStatus(status.ok ? 'healthy' : 'unhealthy');
+      if (status.ok && status.model) {
+        setConnectedModel(status.model);
+      } else {
+        setConnectedModel(null);
+      }
+      
       if (!status.ok) {
         toast({
             variant: "destructive",
@@ -180,7 +187,15 @@ export function VideoGenerator() {
           <CardFooter className="flex justify-between items-center">
              <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 {apiStatus === 'pending' && <><Loader2 className="h-4 w-4 animate-spin" /><span>Checking connection...</span></>}
-                {apiStatus === 'healthy' && <><Wifi className="h-4 w-4 text-green-500" /><span>Connected</span></>}
+                {apiStatus === 'healthy' && (
+                    <div className="flex items-center gap-2">
+                        <Wifi className="h-4 w-4 text-green-500" />
+                        <div>
+                            <span>Connected</span>
+                            {connectedModel && <span className="text-xs"> ({connectedModel})</span>}
+                        </div>
+                    </div>
+                )}
                 {apiStatus === 'unhealthy' && <><WifiOff className="h-4 w-4 text-red-500" /><span>Connection failed</span></>}
             </div>
             <div className="flex">

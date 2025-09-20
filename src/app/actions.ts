@@ -5,6 +5,7 @@ import { moderateVideoContent } from "@/ai/flows/moderate-video-content";
 import { healthCheck as apiHealthCheck } from "@/ai/flows/health-check";
 import type { GenerateEducationalVideoOutput } from "@/ai/flows/generate-educational-video";
 import type { ModerateVideoContentOutput } from "@/ai/flows/moderate-video-content";
+import type { HealthCheckOutput } from "@/ai/flows/health-check";
 
 interface VideoResult {
   video: GenerateEducationalVideoOutput;
@@ -39,10 +40,16 @@ export async function generateAndModerateVideo(input: {
   }
 }
 
-export async function healthCheck(): Promise<{ ok: boolean, message: string }> {
+interface HealthCheckResult {
+  ok: boolean;
+  message: string;
+  model?: string;
+}
+
+export async function healthCheck(): Promise<HealthCheckResult> {
     try {
-        await apiHealthCheck();
-        return { ok: true, message: "Successfully connected to AI service." };
+        const result = await apiHealthCheck();
+        return { ok: true, message: "Successfully connected to AI service.", model: result.model };
     } catch (error) {
         const message = error instanceof Error ? error.message : "An unknown error occurred.";
         return { ok: false, message };
