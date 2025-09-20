@@ -166,6 +166,12 @@ export function VideoGenerator() {
       setProgressMessage("");
     }
   };
+  
+  const handleLessonChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setLesson(e.target.value);
+    setSummary("");
+    setResult(null);
+  };
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
@@ -193,7 +199,7 @@ export function VideoGenerator() {
                 placeholder="e.g., The mitochondria is the powerhouse of the cell..."
                 rows={8}
                 value={lesson}
-                onChange={(e) => setLesson(e.target.value)}
+                onChange={handleLessonChange}
                 disabled={isLoading || apiStatus !== 'healthy'}
                 className="resize-none"
               />

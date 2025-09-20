@@ -33,9 +33,9 @@ const prompt = ai.definePrompt({
   name: 'summarizeLessonExtractPrompt',
   input: {schema: SummarizeLessonExtractInputSchema},
   output: {schema: SummarizeLessonExtractOutputSchema},
-  prompt: `You are an expert teacher specializing in summarizing lesson extracts.
+  prompt: `You are an expert teacher specializing in summarizing lesson extracts for the purpose of creating short educational videos.
 
-  You will use this information to summarize the lesson extract, and identify the key information.
+  Summarize the key information from the lesson extract provided below. The summary should be concise and structured in a way that it can be easily used as a script for an educational video.
 
   Lesson Extract: {{{lessonExtract}}}`,
 });
