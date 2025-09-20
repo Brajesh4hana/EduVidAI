@@ -66,7 +66,7 @@ const generateEducationalVideoFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await generateVideoPrompt(input);
-    const videoPrompt = output || 'A 3D educational video about the provided text.';
+    const videoPrompt = output || `A 3D educational video about: ${input.lessonExtract}`;
 
     const promptParts: GenerateRequestPart[] = [{ text: videoPrompt }];
     if (input.imageDiagram) {
