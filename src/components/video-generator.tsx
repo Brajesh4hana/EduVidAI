@@ -29,20 +29,21 @@ export function VideoGenerator() {
   const [progressMessage, setProgressMessage] = useState("");
   const [result, setResult] = useState<VideoResult | null>(null);
   const [apiStatus, setApiStatus] = useState<ApiStatus>('pending');
+  const [apiMessage, setApiMessage] = useState<string | null>(null);
   const [connectedModel, setConnectedModel] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const checkApiStatus = async () => {
-      const status = await healthCheck();
-      setApiStatus(status.ok ? 'healthy' : 'unhealthy');
-      if (status.ok && status.model) {
+      try {
+        const status = await healthCheck();
+        setApiStatus('healthy');
+        setApiMessage(status.message);
         setConnectedModel(status.model);
-      } else {
-        setConnectedModel(null);
-      }
-      
-      if (!status.ok) {
+      } catch (error) {
+        setApiStatus('unhealthy');
+        const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
+        setApiMessage(errorMessage);
         toast({
             variant: "destructive",
             title: "AI Service Unreachable",
@@ -108,9 +109,6 @@ export function VideoGenerator() {
     try {
       const imageBase64 = imageFile ? await fileToBase64(imageFile) : undefined;
       
-      // We can't get real-time progress for the server action, but we can update the message
-      // before the call to give the user an idea of what's happening.
-      // The next message will be shown once the server action starts.
       setProgressMessage("Generating video, this can take up to 2 minutes...");
 
       const response = await generateAndModerateVideo({
@@ -187,12 +185,12 @@ export function VideoGenerator() {
           <CardFooter className="flex justify-between items-center">
              <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 {apiStatus === 'pending' && <><Loader2 className="h-4 w-4 animate-spin" /><span>Checking connection...</span></>}
-                {apiStatus === 'healthy' && (
+                {apiStatus === 'healthy' && apiMessage && (
                     <div className="flex items-center gap-2">
                         <Wifi className="h-4 w-4 text-green-500" />
                         <div>
-                            <span>Connected</span>
-                            {connectedModel && <span className="text-xs"> ({connectedModel})</span>}
+                            <span>{apiMessage}</span>
+                            {connectedModel && <span className="text-xs"> (from {connectedModel})</span>}
                         </div>
                     </div>
                 )}

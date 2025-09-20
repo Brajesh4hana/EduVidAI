@@ -29,7 +29,7 @@ const healthCheckFlow = ai.defineFlow(
   async () => {
     try {
       const { output, usage } = await ai.generate({
-        prompt: 'Hi',
+        prompt: 'Hi, greet me in Hindi',
       });
       return {
         message: output || 'No response text.',

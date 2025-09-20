@@ -40,18 +40,13 @@ export async function generateAndModerateVideo(input: {
   }
 }
 
-interface HealthCheckResult {
-  ok: boolean;
-  message: string;
-  model?: string;
-}
-
-export async function healthCheck(): Promise<HealthCheckResult> {
+export async function healthCheck(): Promise<HealthCheckOutput> {
     try {
         const result = await apiHealthCheck();
-        return { ok: true, message: "Successfully connected to AI service.", model: result.model };
+        return result;
     } catch (error) {
         const message = error instanceof Error ? error.message : "An unknown error occurred.";
-        return { ok: false, message };
+        console.error("Health check failed in action:", message);
+        throw new Error(message);
     }
 }
