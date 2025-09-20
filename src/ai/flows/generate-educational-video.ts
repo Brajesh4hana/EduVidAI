@@ -45,12 +45,12 @@ const generateVideoPrompt = ai.definePrompt({
   name: 'generateVideoPrompt',
   input: {schema: GenerateEducationalVideoInputSchema},
   output: {schema: z.string().nullable()},
-  prompt: `You are an AI video script writer for K-12 educational content. You will receive a lesson extract and optionally an image related to the lesson.
+  prompt: `You are an AI video script writer for K-12 educational content. You will receive a lesson summary and optionally an image related to the lesson.
 Your task is to generate a concise video prompt that describes a 3D educational video explaining the concept. The video should be engaging and easy to understand for K-12 learners. The video should be between 5 and 8 seconds long.
 
-Lesson Extract: {{{lessonExtract}}}
+Lesson Summary: {{{lessonExtract}}}
 {{#if imageDiagram}}
-Based on the provided lesson extract and the image, generate a prompt for a video.
+Based on the provided lesson summary and the image, generate a prompt for a video.
 Image/Diagram: {{media url=imageDiagram}}
 {{/if}}
 
@@ -67,7 +67,7 @@ const generateEducationalVideoFlow = ai.defineFlow(
     const {output} = await generateVideoPrompt(input);
 
     const videoPrompt =
-      output || `A 3D educational video about: ${input.lessonExtract}`;
+      output || 'A 3D animated video explaining a cube for a 6th-grade student, showing its faces, edges, and vertices.';
 
     const promptParts: GenerateRequestPart[] = [{text: videoPrompt}];
     if (input.imageDiagram) {
@@ -92,7 +92,7 @@ const generateEducationalVideoFlow = ai.defineFlow(
     });
 
     if (!operation) {
-      throw new Error('Expected the model to return an operation');
+      throw new Error('Video generation failed to start. Please try again.');
     }
 
     while (!operation.done) {
@@ -101,12 +101,12 @@ const generateEducationalVideoFlow = ai.defineFlow(
     }
 
     if (operation.error) {
-      throw new Error('failed to generate video: ' + operation.error.message);
+      throw new Error('Failed to generate video: ' + operation.error.message);
     }
 
     const video = operation.output?.message?.content.find(p => !!p.media);
     if (!video || !video.media) {
-      throw new Error('Failed to find the generated video');
+      throw new Error('The AI model did not return a video. Please try again.');
     }
 
     const apiKey = process.env.GEMINI_API_KEY;

@@ -31,6 +31,7 @@ export function VideoGenerator() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [progressMessage, setProgressMessage] = useState("");
   const [result, setResult] = useState<VideoResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [apiStatus, setApiStatus] = useState<ApiStatus>('pending');
   const [apiMessage, setApiMessage] = useState<string | null>(null);
   const [connectedModel, setConnectedModel] = useState<string | null>(null);
@@ -106,6 +107,7 @@ export function VideoGenerator() {
       return;
     }
     setIsSummarizing(true);
+    setError(null);
     setSummary("");
     setResult(null);
     try {
@@ -113,6 +115,7 @@ export function VideoGenerator() {
       setSummary(response.summary);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
+      setError(errorMessage);
       toast({
         variant: "destructive",
         title: "Summarization Failed",
@@ -136,6 +139,7 @@ export function VideoGenerator() {
     }
 
     setIsGenerating(true);
+    setError(null);
     setResult(null);
     setProgressMessage("Generating video script...");
 
@@ -162,6 +166,7 @@ export function VideoGenerator() {
               errorMessage = error.message;
           }
       }
+      setError(errorMessage);
       toast({
         variant: "destructive",
         title: "Video Generation Failed",
@@ -177,6 +182,7 @@ export function VideoGenerator() {
   const handleLessonChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setLesson(e.target.value);
     setSummary("");
+    setError(null);
     setResult(null);
   };
 
@@ -186,7 +192,7 @@ export function VideoGenerator() {
         <CardHeader>
           <CardTitle className="font-headline text-3xl">Create an Educational Video</CardTitle>
           <CardDescription>
-            Provide a lesson snippet, summarize it, and then generate a video.
+            Provide a lesson snippet, summarize it for a video script, and then generate the video.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex-grow grid gap-4">
@@ -219,7 +225,7 @@ export function VideoGenerator() {
                     onClick={handleSummarize} 
                     disabled={isLoading || !lesson.trim() || apiStatus !== 'healthy'}>
                         {isSummarizing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                        Summarize
+                        Summarize for Video
                 </Button>
                 {imagePreview ? (
                   <div className="relative h-10 w-16 rounded-md border p-1">
@@ -312,7 +318,19 @@ export function VideoGenerator() {
             </div>
           )}
 
-          {!isGenerating && result && (
+          {!isGenerating && error && (
+            <div className="rounded-md border border-destructive bg-destructive/10 p-4 text-destructive w-full">
+                <div className="flex items-center gap-3">
+                  <AlertCircle className="h-8 w-8 flex-shrink-0" />
+                  <div>
+                    <h3 className="font-bold font-headline">Video Generation Failed</h3>
+                    <p className="text-sm mt-1">{error}</p>
+                  </div>
+                </div>
+              </div>
+          )}
+
+          {!isGenerating && !error && result && (
             result.moderation.isSafe ? (
               <div className="w-full h-full overflow-hidden rounded-md">
                 <video src={`${result.video.videoUrl}&key=${result.video.apiKey}`} controls autoPlay loop className="aspect-video h-full w-full object-contain" />
@@ -331,7 +349,7 @@ export function VideoGenerator() {
             )
           )}
 
-          {!isGenerating && !result && (
+          {!isGenerating && !result && !error && (
             <div className="text-center text-muted-foreground">
               <Video className="h-16 w-16 mx-auto" />
               <p className="mt-2">Your generated video will appear here.</p>
